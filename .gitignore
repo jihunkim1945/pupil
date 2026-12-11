@@ -1,0 +1,8 @@
+# old versions stay on this computer only
+_backup*/
+# editor / app settings
+.claude/
+.DS_Store
+# paw images the site doesn't use (stock previews and drafts): only the pads photo is published
+assets/paw/*
+!assets/paw/cut-pads.png

@@ -1,0 +1,7 @@
+/* Print: only the content, on white, no cat/cursor/nav. */
+:root { --bg: #fff !important; --ink: #000 !important; }
+body::after, #cat-layer, #cursor, #paw-layer, .site-header, .site-footer, .btn, .btn-row, .skip-link { display: none !important; }
+main { padding: 0 !important; }
+body { background: #fff !important; color: #000 !important; }
+.reveal { opacity: 1 !important; transform: none !important; }
+a { color: #000; }
