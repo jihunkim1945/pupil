@@ -318,7 +318,6 @@ export function render(main) {
       nt.xyz.setAttribute('y', (ly + 14).toFixed(1));
       // Where the part is right now, in view space: x right, y up, z towards you.
       const [ax, ay, az] = nt.at, rx = ax * cy + az * sy, rz0 = -ax * sy + az * cy;
-      nt.xyz.textContent = `${sgn(rx)} ${sgn(-(ay * cp - rz0 * sp))} ${sgn(ay * sp + rz0 * cp)}`;
       const hx = Math.min(inner, outer) - 6;
       nt.hit.setAttribute('x', hx.toFixed(1)); nt.hit.setAttribute('y', (ly - 24).toFixed(1));
       nt.hit.setAttribute('width', (run + 12).toFixed(1)); nt.hit.setAttribute('height', '44');
@@ -327,7 +326,6 @@ export function render(main) {
       nt.g.classList.toggle('off', !!hi && hi !== nt.id);
     }
     outBtn.hidden = !focusId && Math.abs(tZoom - 1) < 0.02;
-    hud.textContent = `Yaw ${sgn(((yaw * 180 / Math.PI) % 360 + 540) % 360 - 180).replace('.00', '')}°  ·  Pitch ${sgn(pitch * 180 / Math.PI).replace('.00', '')}°  ·  ${cloud.count.toLocaleString('en')} pts`;
   };
   // Which part is the mouse near? (the closest part facing you, within reach on screen)
   const nearPart = () => {
