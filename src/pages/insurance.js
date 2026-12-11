@@ -190,6 +190,7 @@ export function render(main) {
   const show = (name, text) => {
     const { found, count, glance: g } = analyse(text);
     const have = found.filter((f) => f.hits.length), miss = found.filter((f) => !f.hits.length);
+    if (!have.length) return unreadable(name, 'No policy terms could be picked out of it.');
     out.innerHTML = `
       <p class="ins-k">${esc(name)} · summary of ${count} sentences</p>
       <p class="ins-sum">${summary(found, g)}</p>
@@ -202,6 +203,24 @@ export function render(main) {
         </section>`).join('')}
       ${miss.length ? `<section class="ins-topic ins-miss"><h3>Not found in this policy</h3><p class="ins-plain">${miss.map((f) => f.name).join(' · ')}<br>Ask your insurer about these.</p></section>` : ''}
       <p class="ins-note">Picked out by text patterns, not a coverage decision. Your insurer decides what is paid; check the full policy and ask them before you decide.</p>`;
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // When a photo or file gives too little to work with: say so, with tips, and offer the example result.
+  const unreadable = (name, why) => {
+    out.innerHTML = `
+      <section class="ins-topic ins-miss">
+        <h3>${esc(name)} — couldn't read this clearly</h3>
+        <p class="ins-plain">${esc(why)}</p>
+        <ul>
+          <li>Photograph one page at a time, flat and straight-on, filling the frame.</li>
+          <li>Use daylight or a bright lamp; avoid shadows and glare.</li>
+          <li>iPhone photos: share as JPG, or send a screenshot of the photo.</li>
+          <li>A PDF from your insurer reads best of all.</li>
+        </ul>
+        <div class="ins-row"><button class="ins-btn" type="button" data-example>See an example result</button></div>
+      </section>`;
+    out.querySelector('[data-example]').addEventListener('click', () => show('Example result (fictional policy)', SAMPLE));
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -225,9 +244,9 @@ export function render(main) {
         else text += await f.text();
         text += '\n\n';
       }
-      if (!text.trim()) throw new Error('No text found. Try a sharper, straight-on photo.');
+      if (text.replace(/\s/g, '').length < 40) { unreadable(list.length > 1 ? `${list.length} files` : list[0].name, 'Almost no text came out of it.'); file.value = ''; return; }
       show(list.length > 1 ? `${list.length} files` : list[0].name, text);
-    } catch (err) { status(`Couldn't read this: ${err.message}`); }
+    } catch (err) { unreadable(list.length > 1 ? `${list.length} files` : list[0].name, err.message); }
     file.value = '';
   }
 
@@ -268,8 +287,29 @@ async function photoText(file, progress) {
     if (m.status === 'recognizing text') progress(`${Math.round(m.progress * 100)}%`);
     else if (/load/i.test(m.status)) progress('getting ready (first time takes a moment)');
   });
-  const { data } = await ocr.worker.recognize(file);
+  const { data } = await ocr.worker.recognize(await clean(file), { rotateAuto: true });
   return joinHangul(data.text);
+}
+
+// Phone photos read badly as they are: make the page about 2400px on its long side, grey, and high-contrast first.
+async function clean(file) {
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { throw new Error("This photo format can't be opened here (iPhone HEIC?). Save it as JPG or take a screenshot of it."); }
+  const k = 2400 / Math.max(img.width, img.height);
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+  // grey, then stretch the darkest 2% to black and the lightest 2% to white
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < px.length; i += 4) { const y = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) | 0; px[i] = y; hist[y]++; }
+  const n = px.length / 4; let lo = 0, hi = 255, acc = 0;
+  while (lo < 254 && (acc += hist[lo]) < n * 0.02) lo++;
+  acc = 0; while (hi > lo + 1 && (acc += hist[hi]) < n * 0.02) hi--;
+  for (let i = 0; i < px.length; i += 4) { const v = Math.max(0, Math.min(255, ((px[i] - lo) * 255) / (hi - lo))); px[i] = px[i + 1] = px[i + 2] = v; }
+  g.putImageData(d, 0, 0);
+  return c;
 }
 // Korean OCR comes out with spaces between syllables ("보 상 하지 않 습 니 다") and can't tell them from real
 // word gaps, so between two Hangul syllables every space goes; brackets close up too. Reads as 붙여쓰기, but matches.
