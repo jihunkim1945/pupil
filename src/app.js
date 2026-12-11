@@ -28,13 +28,18 @@ function renderHeader() {
   $('#site-header').innerHTML = `
   <div class="wrap">
     <a class="brand-link" href="#/" aria-label="PUPIL — back to the intro">${logo({ variant: 'black', cls: 'header-logo', eager: true, alt: '' })}</a>
-    <button class="mode-toggle" id="mode-toggle" type="button" title="Insurance Reader">
-      <span class="eye" aria-hidden="true"></span>
-      <span class="visually-hidden">Insurance Reader</span>
-    </button>
+    <div class="head-right">
+      <button class="night-toggle" id="night-toggle" type="button" aria-pressed="${settings.mode === 'night'}">${settings.mode === 'night' ? 'Day' : 'Night'}</button>
+      <button class="mode-toggle" id="mode-toggle" type="button" title="Insurance Reader">
+        <span class="eye" aria-hidden="true"></span>
+        <span class="visually-hidden">Insurance Reader</span>
+      </button>
+    </div>
   </div>`;
-  // Hover: the pupil opens. Press: straight to the Insurance Reader. (Night mode: toggleMode, kept below, unused.)
+  // Hover: the pupil opens. Press: straight to the Insurance Reader.
   $('#mode-toggle').addEventListener('click', () => { location.hash = '#/insurance'; });
+  // Night mode: the new mode opens through a cat's pupil (toggleMode)
+  $('#night-toggle').addEventListener('click', (e) => toggleMode(e.currentTarget));
   // The header logo goes back to the intro (with the index underneath).
   $('.brand-link').addEventListener('click', (e) => {
     e.preventDefault();
@@ -44,8 +49,8 @@ function renderHeader() {
   });
 }
 function updateModeButton() {
-  const b = $('#mode-toggle');
-  if (b) b.setAttribute('aria-pressed', String(settings.mode === 'night'));
+  const b = $('#night-toggle');
+  if (b) { b.setAttribute('aria-pressed', String(settings.mode === 'night')); b.textContent = settings.mode === 'night' ? 'Day' : 'Night'; }
 }
 
 /* ---------- Mode transition: the new mode opens through a cat's pupil ---------- */

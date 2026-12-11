@@ -89,6 +89,10 @@ section { position: relative; }
 :root[data-mode="night"] .mode-toggle .eye { box-shadow: 0 0 0 1px rgba(60, 220, 190, .6), 0 0 18px 2px rgba(40, 210, 180, .45); }
 .mode-toggle:hover .eye { transform: scale(1.1); }
 .mode-toggle:hover .eye::after, .mode-toggle:focus-visible .eye::after { opacity: 1; transform: none; }
+.head-right { display: flex; align-items: center; gap: 12px; }
+.night-toggle { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink);
+  background: transparent; border: 1px solid var(--rule-strong); border-radius: 99px; padding: 6px 13px; cursor: pointer; transition: background .2s, color .2s; }
+.night-toggle:hover { background: var(--ink); color: var(--bg); }
 
 /* ---------- Buttons & controls ---------- */
 .btn {
