@@ -110,8 +110,16 @@ function summary(found, g) {
   if (v['Waiting period']) out.push(`Some cover only starts after ${b(v['Waiting period'])}.`);
   const ex = found.find((f) => f.id === 'exclude').hits;
   if (ex.length) {
-    const items = ex.flatMap((h) => h.t.split(/[;；]|(?=[①-⑳])|:\s/)).map((x) => x.replace(/^[①-⑳\s]+|[.\s]+$/g, '').trim())
-      .filter((x) => x.length > 2 && x.length < 60 && !/will not pay|보상하지\s?않|does not cover/i.test(x)).slice(0, 4);
+    // the things listed, not the lead-in: only sentences that themselves say "won't pay"
+    const items = ex.filter((h) => found.find((f) => f.id === 'exclude').kw.some((r) => r.test(h.t))).flatMap((h) => {
+      const t = h.t;
+      let m = t.match(/(?:will not (?:pay|cover)(?: for)?|does not cover|not covered|exclu\w*)\s*:?\s*(.+)/i);
+      if (m) return m[1].split(/;|,/);
+      if (/[①-⑳]/.test(t)) return t.split(/(?=[①-⑳])/).slice(1);
+      m = t.match(/^(?:회사는\s*)?(.+?)(?:으로\s?인한\s?손해|로\s?인한\s?손해)?(?:은|는|에\s?대해서는)?\s*(?:보상|지급|보장)하지\s?않/);
+      return m ? [m[1]] : [];
+    }).map((x) => x.replace(/^[①-⑳\s]+|[.\s]+$/g, '').trim())
+      .filter((x) => x.length > 1 && x.length < 60 && !/will not|보상하지|다음\s?중|어느\s?하나/i.test(x)).slice(0, 4);
     out.push(items.length ? `It won't pay for things like ${items.map(esc).join(', ')}.` : 'There are things it won\'t pay for: see below.');
   }
   if (v['Claim deadline']) out.push(`Claim within ${b(v['Claim deadline'])}.`);
@@ -155,9 +163,9 @@ export function render(main) {
     <div class="ins-tool" id="ins-tool">
       <div class="ins-in">
         <label class="ins-drop">
-          <input type="file" accept=".pdf,.txt,application/pdf,text/plain" hidden>
-          <span class="ins-drop-big">Drop your policy here</span>
-          <span class="ins-drop-small">PDF or TXT · or click to choose a file</span>
+          <input type="file" accept=".pdf,.txt,application/pdf,text/plain,image/*" multiple hidden>
+          <span class="ins-drop-big">Drop your policy or claim here</span>
+          <span class="ins-drop-small">PDF, TXT or photos · or click to choose files</span>
         </label>
         <div class="ins-row">
           <button class="ins-btn" type="button" data-sample>Try a sample policy</button>
@@ -202,15 +210,24 @@ export function render(main) {
   const drop = main.querySelector('.ins-drop');
   ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
-  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readFile(f); });
-  file.addEventListener('change', () => { if (file.files[0]) readFile(file.files[0]); });
-  async function readFile(f) {
-    out.innerHTML = '<p class="ins-k">Reading…</p>';
+  drop.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) readFiles([...e.dataTransfer.files]); });
+  file.addEventListener('change', () => { if (file.files.length) readFiles([...file.files]); });
+  // One or more files: PDFs, text files, or photos of the pages (read with OCR). Their text is joined, in order.
+  async function readFiles(list) {
+    const status = (t) => { out.innerHTML = `<p class="ins-k">${esc(t)}</p>`; };
+    status('Reading…');
     try {
-      const text = /pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfText(f) : await f.text();
-      if (!text.trim()) throw new Error('No text found. Scanned (image-only) PDFs can\'t be read.');
-      show(f.name, text);
-    } catch (err) { out.innerHTML = `<p class="ins-k">Couldn\'t read this file: ${esc(err.message)}</p>`; }
+      let text = '';
+      for (const [i, f] of list.entries()) {
+        const tag = list.length > 1 ? ` (${i + 1}/${list.length})` : '';
+        if (/pdf$/i.test(f.name) || f.type === 'application/pdf') text += await pdfText(f);
+        else if (f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)) text += await photoText(f, (p) => status(`Reading the photo${tag}… ${p}`));
+        else text += await f.text();
+        text += '\n\n';
+      }
+      if (!text.trim()) throw new Error('No text found. Try a sharper, straight-on photo.');
+      show(list.length > 1 ? `${list.length} files` : list[0].name, text);
+    } catch (err) { status(`Couldn't read this: ${err.message}`); }
     file.value = '';
   }
 
@@ -235,4 +252,28 @@ async function pdfText(file) {
     out += '\n\n';
   }
   return out;
+}
+
+// Text from a photo of a page, with Tesseract OCR (English + Korean). The library and its language data load
+// on demand from a CDN; the photo itself is read in the browser and never uploaded.
+let ocr = null;
+async function photoText(file, progress) {
+  if (!ocr) {
+    const T = (await import('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js')).default;
+    let cb = () => {};
+    const worker = await T.createWorker(['eng', 'kor'], 1, { logger: (m) => cb(m) });
+    ocr = { worker, set: (f) => { cb = f; } };
+  }
+  ocr.set((m) => {
+    if (m.status === 'recognizing text') progress(`${Math.round(m.progress * 100)}%`);
+    else if (/load/i.test(m.status)) progress('getting ready (first time takes a moment)');
+  });
+  const { data } = await ocr.worker.recognize(file);
+  return joinHangul(data.text);
+}
+// Korean OCR comes out with spaces between syllables ("보 상 하지 않 습 니 다") and can't tell them from real
+// word gaps, so between two Hangul syllables every space goes; brackets close up too. Reads as 붙여쓰기, but matches.
+function joinHangul(text) {
+  return text.split('\n').map((l) => l.replace(/([(（[]) +/g, '$1').replace(/ +([)）\]])/g, '$1')
+    .replace(/([가-힣]) +(?=[가-힣])/g, '$1').replace(/(\d) +(?=[가-힣%])/g, '$1')).join('\n');
 }
