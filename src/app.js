@@ -93,7 +93,12 @@ function renderFooter() {
 let cleanup = null;
 let renderToken = 0;
 
+// Phones get the Insurance Reader only: every route opens it, and the cat, cursor and intro stay off.
+const PHONE = matchMedia('(max-width: 720px) and (pointer: coarse)').matches;
+document.documentElement.classList.toggle('phone', PHONE);
+
 function parseHash() {
+  if (PHONE) return { path: '/insurance', query: new URLSearchParams() };
   const raw = location.hash.replace(/^#/, '') || '/';
   let [path, q = ''] = raw.split('?');
   const query = new URLSearchParams(q);
@@ -155,8 +160,7 @@ renderHeader();
 renderFooter();
 const cat = new CatEngine(document.getElementById('cat-layer'), document.getElementById('paw-layer'));
 const cursor = new Cursor(document.getElementById('cursor'));
-cat.start();
-cursor.start();
+if (!PHONE) { cat.start(); cursor.start(); }
 
 onSettings((key) => {
   if (key === 'mode') { cat.onModeChange(settings.mode); cursor.refresh(); }
@@ -166,7 +170,7 @@ onSettings((key) => {
 
 window.addEventListener('hashchange', onHashChange);
 renderRoute();
-if (shouldShowIntro()) showIntro();
+if (!PHONE && shouldShowIntro()) showIntro();
 
 // Expose for debugging in the console.
 window.PUPIL = { cat, cursor, settings };

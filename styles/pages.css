@@ -291,3 +291,22 @@ html.petting .pet-stage, html.petting .pet-stage * { cursor: none !important; }
 .ins-pastebox summary { font-size: 11.5px; color: var(--i-mid); cursor: pointer; margin: 4px 0 10px; }
 .ins-sum { font-size: 15px; line-height: 1.75; margin: 0 0 22px; padding: 16px 18px; border-radius: 10px; background: #fff; border: 1px solid var(--i-line); }
 .ins-sum b { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Phone: the Insurance Reader is the whole site ---------- */
+html.phone #site-header, html.phone #site-footer, html.phone #cat-layer, html.phone #paw-layer, html.phone #cursor { display: none !important; }
+html.phone, html.phone body { background: #fff; cursor: auto; }
+@media (max-width: 720px) {
+  .ins { padding: 0 18px 48px; }
+  .ins-logo { position: absolute; top: 16px; left: 18px; width: 84px; }
+  .ins-side { position: static; display: flex; justify-content: flex-end; padding: 18px 0 14px; border-bottom: 1px solid var(--i-line); }
+  .ins-pupil { grid-auto-flow: column; align-items: center; gap: 10px; padding: 4px; }
+  .ins-eye { width: 52px; height: 52px; }
+  .ins-label { font-size: 12px; }
+  .ins-tool { padding: 22px 0 0; max-width: none; }
+  .ins-drop { padding: 40px 16px; }
+  .ins-drop-big { font-size: 16px; }
+  .ins-row { flex-wrap: wrap; gap: 10px; }
+  .ins-btn { min-height: 44px; }
+  .ins-sum { font-size: 14.5px; padding: 14px; }
+  .ins-glance { grid-template-columns: repeat(2, 1fr); }
+}

@@ -150,7 +150,10 @@ Section 10. Claims. Claims must be submitted within 90 days of treatment and inc
 Section 12. Cancellation. You may cancel at any time. If you cancel within the first 30 days (free-look period) we refund the full premium; after that we refund the unused part.`;
 
 /* ---------- page ---------- */
+const PHONE = () => document.documentElement.classList.contains('phone');
+
 export function render(main) {
+  const PHONE_ = PHONE();
   main.innerHTML = `
   <section class="ins open" aria-label="PUPIL insurance">
     <a class="ins-logo" href="#/" aria-label="PUPIL — home">${logo({ variant: 'black', alt: '' })}</a>
@@ -164,8 +167,8 @@ export function render(main) {
       <div class="ins-in">
         <label class="ins-drop">
           <input type="file" accept=".pdf,.txt,application/pdf,text/plain,image/*" multiple hidden>
-          <span class="ins-drop-big">Drop your policy or claim here</span>
-          <span class="ins-drop-small">PDF, TXT or photos · or click to choose files</span>
+          <span class="ins-drop-big">${PHONE_ ? 'Take a photo of your policy' : 'Drop your policy or claim here'}</span>
+          <span class="ins-drop-small">${PHONE_ ? 'or choose a PDF or photo' : 'PDF, TXT or photos · or click to choose files'}</span>
         </label>
         <div class="ins-row">
           <button class="ins-btn" type="button" data-sample>Try a sample policy</button>
